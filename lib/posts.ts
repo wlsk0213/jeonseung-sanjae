@@ -36,6 +36,33 @@ export interface Topic {
   reads?: TopicRead[]; // 이 상병을 다룬, 법령 검토를 거친 글(사이트에 글이 쌓이기 전에도 빈 페이지가 되지 않게)
 }
 
+/**
+ * 법인 홈 안 산재보상전문센터(jeonseung.co.kr/sanjae/)로 옮긴 글 — 2026-12 시범 이전.
+ * 여기 적힌 글은 이 사이트의 옛 주소(/posts/slug/)가 새 주소로 넘어가고, 목록·본문 링크도 새 주소를 가리킨다.
+ * 법인 홈 레포 content/sanjae 의 파일 이름과 같아야 한다.
+ */
+export const MOVED_BASE = 'https://jeonseung.co.kr/sanjae';
+const MOVED = new Set([
+  'school-cafeteria-cook-lung-cancer-cooking-fumes',
+  'school-cafeteria-cook-rotator-cuff-tear-sanjae',
+  'shipyard-welding-grinding-noise-hearing-loss-normal-exit-test',
+  'commute-accident-usual-route-detour-car-insurance',
+  'fatal-accident-first-steps-for-family',
+  'sanjae-temporary-disability-benefit-calculation',
+]);
+export function isMoved(slug: string): boolean {
+  return MOVED.has(slug);
+}
+/** '/posts/slug/' 꼴 경로가 옮긴 글이면 새 주소로 바꾼다. 그 밖의 주소는 그대로. */
+export function movedHref(href: string): string {
+  if (!href.startsWith('/posts/')) return href;
+  return MOVED.has(href.split('/')[2]) ? `${MOVED_BASE}${href}` : href;
+}
+/** 글 링크 주소 — 옮긴 글은 새 주소, 나머지는 이 사이트 안 주소 */
+export function postHref(slug: string): string {
+  return movedHref(`/posts/${slug}/`);
+}
+
 const FIRM = 'https://jeonseung.co.kr';
 const BLOG = 'https://blog.jinanomu.com';
 const R_FAMILY: TopicRead = { title: '가족을 잃으셨다면 — 유족급여·장례비 청구와 지금 남겨 둘 것', href: '/family/', where: '이 사이트' };
@@ -52,15 +79,17 @@ export interface TrackItem {
   title: string;
   href: string;
 }
-export const survivorTrack: TrackItem[] = [
+const survivorTrackRaw: TrackItem[] = [
   { step: '사고 직후', title: '산재 사망 사고 직후, 유족이 먼저 할 일은 무엇인가요? — 서명 전 확인과 첫 2주의 기록', href: '/posts/fatal-accident-first-steps-for-family/' },
   { step: '장례비', title: '산재 장례비는 누가 얼마를 받나요? — 2026년 최고·최저 금액, 선지급, 회사가 낸 장례비', href: '/posts/funeral-expenses-who-claims-amount-advance-payment/' },
   { step: '누가 받나', title: '혼인신고를 안 했거나 따로 살았다면 — 산재 유족급여는 누가 받나요?', href: '/posts/survivor-benefit-de-facto-spouse-separated-parents/' },
   { step: '얼마인가', title: '산재 유족연금은 한 달에 얼마인가요? — 평균임금 계산과 반액 일시금 선택', href: '/posts/survivor-pension-amount-calculation-half-lump-sum/' },
   { step: '회사 합의', title: '회사 합의금을 받으면 산재 유족급여가 줄어드나요? — 공제되는 돈과 합의서에서 볼 것', href: '/posts/company-settlement-and-survivor-benefit-offset/' },
 ];
+/** 화면에 쓰는 목록 — 옮긴 글은 새 주소로 연결 */
+export const survivorTrack: TrackItem[] = survivorTrackRaw.map((t) => ({ ...t, href: movedHref(t.href) }));
 export function inSurvivorTrack(slug: string): boolean {
-  return survivorTrack.some((t) => t.href === `/posts/${slug}/`);
+  return survivorTrackRaw.some((t) => t.href === `/posts/${slug}/`);
 }
 const TRACK_READS: TopicRead[] = survivorTrack.map((t) => ({ title: t.title, href: t.href, where: '이 사이트' }));
 
@@ -183,7 +212,8 @@ function load(file: string): Post {
   const { data, content: rawContent } = matter(raw);
   // 페이지 제목(h1)은 레이아웃이 출력하므로 본문 첫머리의 "# 제목" 줄은 뺀다(네이버 사이트 진단 "H1 2개 이상" 대응, 10-29).
   const content = rawContent.replace(/^\s*# [^\n]*\n/, '');
-  const html = marked.parse(content, { async: false }) as string;
+  // 본문 안 링크 가운데 법인 홈으로 옮긴 글은 새 주소로 바꾼다.
+  const html = (marked.parse(content, { async: false }) as string).replace(/href="([^"]+)"/g, (_m, h: string) => `href="${movedHref(h)}"`);
   const plain = content.replace(/[#>*|`_\-\n]/g, '');
   return {
     slug: file.replace(/\.md$/, ''),

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getAllPosts, getPost, postsByTopic, fmtDate, topicLabel, site, survivorTrack, inSurvivorTrack } from '@/lib/posts';
+import { getAllPosts, getPost, postsByTopic, fmtDate, topicLabel, site, survivorTrack, inSurvivorTrack, postHref, isMoved } from '@/lib/posts';
 import { personBase } from '@/lib/person';
 
 export function generateStaticParams() {
@@ -16,7 +16,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: p.title,
     description: p.description,
     keywords: p.keywords,
-    alternates: { canonical: `/posts/${p.slug}/` },
+    // 법인 홈으로 옮긴 글은 대표 주소를 새 주소로 둔다.
+    alternates: { canonical: isMoved(p.slug) ? postHref(p.slug) : `/posts/${p.slug}/` },
     openGraph: { type: 'article', title: p.title, description: p.description, publishedTime: p.date, modifiedTime: p.updated ?? p.date },
   };
 }
@@ -25,6 +26,31 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const p = getPost(slug);
   if (!p) notFound();
+  if (isMoved(p.slug)) {
+    // GitHub Pages는 서버 301을 못 쓰므로, 대표 주소(canonical) + 즉시 이동(meta refresh)으로 새 주소에 넘긴다.
+    const to = postHref(p.slug);
+    return (
+      <main>
+        <meta httpEquiv="refresh" content={`0; url=${to}`} />
+        <div className="phero">
+          <div className="wrap">
+            <h1>{p.title}</h1>
+            <p className="sub">이 글은 노무법인 전승 홈페이지 안 산재보상전문센터로 옮겼습니다.</p>
+          </div>
+        </div>
+        <section className="sec">
+          <div className="post-wrap">
+            <p>잠시 뒤 새 주소로 이동합니다. 이동하지 않으면 아래 주소를 눌러 주십시오.</p>
+            <p style={{ marginTop: 12 }}>
+              <a className="more-link" href={to}>
+                {to}
+              </a>
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
   const url = `${site.url}/posts/${p.slug}/`;
   const isTrack = inSurvivorTrack(p.slug);
   // 유족 트랙 글은 아래 「유족이 읽는 순서」에 모두 나오므로, 같은 상병 목록에서는 트랙 글을 뺀다.
@@ -143,7 +169,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
               <h2>같은 상병의 다른 글</h2>
               <div className="post-grid">
                 {related.map((r) => (
-                  <Link className="pcard" key={r.slug} href={`/posts/${r.slug}/`}>
+                  <Link className="pcard" key={r.slug} href={postHref(r.slug)}>
                     <b className="pcard-title">{r.title}</b>
                     <span className="pcard-meta">{fmtDate(r.date)}</span>
                   </Link>

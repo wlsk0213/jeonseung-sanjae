@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { topics, postsByTopic, fmtDate, getJob, site } from '@/lib/posts';
+import { topics, postsByTopic, fmtDate, getJob, site, postHref } from '@/lib/posts';
 
 export function generateStaticParams() {
   return topics.map((t) => ({ slug: t.id }));
@@ -50,7 +50,7 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
           {posts.length > 0 && (
             <div className="post-grid">
               {posts.map((p) => (
-                <Link className="pcard" key={p.slug} href={`/posts/${p.slug}/`}>
+                <Link className="pcard" key={p.slug} href={postHref(p.slug)}>
                   <b className="pcard-title">{p.title}</b>
                   <span className="pcard-desc">{p.description}</span>
                   <span className="pcard-meta">

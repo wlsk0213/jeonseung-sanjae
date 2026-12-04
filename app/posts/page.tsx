@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getAllPosts, fmtDate, topicLabel } from '@/lib/posts';
+import { getAllPosts, fmtDate, topicLabel, postHref } from '@/lib/posts';
 
 export const metadata: Metadata = {
   title: '전체 글',
@@ -28,7 +28,7 @@ export default function PostsPage() {
           ) : (
             <div className="post-grid">
               {posts.map((p) => (
-                <Link className="pcard" key={p.slug} href={`/posts/${p.slug}/`}>
+                <Link className="pcard" key={p.slug} href={postHref(p.slug)}>
                   <span className="pcard-topic">{topicLabel(p.topic)}</span>
                   <b className="pcard-title">{p.title}</b>
                   <span className="pcard-desc">{p.description}</span>

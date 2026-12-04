@@ -1,4 +1,4 @@
-import { getAllPosts, site } from '@/lib/posts';
+import { getAllPosts, site, isMoved } from '@/lib/posts';
 
 // 네이버 서치어드바이저 RSS 제출용 피드(10-29). 정적 내보내기로 /rss.xml 파일이 만들어진다.
 export const dynamic = 'force-static';
@@ -7,7 +7,7 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export function GET() {
-  const posts = getAllPosts().slice(0, 50);
+  const posts = getAllPosts().filter((p) => !isMoved(p.slug)).slice(0, 50);
   const items = posts
     .map((p) => {
       const url = `${site.url}/posts/${p.slug}/`;

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getAllPosts, topics, jobs, site } from '@/lib/posts';
+import { getAllPosts, topics, jobs, site, isMoved } from '@/lib/posts';
 
 export const dynamic = 'force-static';
 
@@ -33,7 +33,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: latest(posts.filter((p) => p.jobs?.includes(j.id)), SITE_LAUNCH),
     priority: 0.8,
   }));
-  const postUrls = posts.map((p) => ({
+  // 법인 홈으로 옮긴 글은 이 사이트 사이트맵에서 뺀다(새 주소는 법인 홈 사이트맵에 있다).
+  const postUrls = posts.filter((p) => !isMoved(p.slug)).map((p) => ({
     url: `${site.url}/posts/${p.slug}/`,
     lastModified: new Date(p.updated ?? p.date),
     priority: 0.8,

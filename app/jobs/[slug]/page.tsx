@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { jobs, getTopic, postsByJob, postsByTopic, fmtDate, topicLabel, site } from '@/lib/posts';
+import { jobs, getTopic, postsByJob, postsByTopic, fmtDate, topicLabel, site, postHref } from '@/lib/posts';
 
 export function generateStaticParams() {
   return jobs.map((j) => ({ slug: j.id }));
@@ -65,7 +65,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
           ) : (
             <div className="post-grid">
               {posts.map((p) => (
-                <Link className="pcard" key={p.slug} href={`/posts/${p.slug}/`}>
+                <Link className="pcard" key={p.slug} href={postHref(p.slug)}>
                   <span className="pcard-topic">{topicLabel(p.topic)}</span>
                   <b className="pcard-title">{p.title}</b>
                   <span className="pcard-desc">{p.description}</span>

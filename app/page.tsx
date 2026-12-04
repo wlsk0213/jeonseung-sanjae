@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getAllPosts, diseaseTopics, topics, jobs, site, fmtDate, topicLabel, postsByTopic, postsByJob } from '@/lib/posts';
+import { getAllPosts, diseaseTopics, topics, jobs, site, fmtDate, topicLabel, postsByTopic, postsByJob, postHref } from '@/lib/posts';
 
 /** 글이 쌓이기 전에도 첫 화면이 비지 않도록, 안내 페이지를 '안내' 항목으로 함께 목록에 넣는다. */
 const guides = [
@@ -46,10 +46,10 @@ export default function Home() {
                 <span>약 {p.readingMin}분</span>
               </div>
               <h3>
-                <Link href={`/posts/${p.slug}/`}>{p.title}</Link>
+                <Link href={postHref(p.slug)}>{p.title}</Link>
               </h3>
               <p>{p.description}</p>
-              <Link className="feed-more" href={`/posts/${p.slug}/`}>
+              <Link className="feed-more" href={postHref(p.slug)}>
                 계속 읽기 →
               </Link>
             </article>
